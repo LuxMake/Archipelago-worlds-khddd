@@ -5,7 +5,7 @@ from BaseClasses import Region, Entrance, Tutorial, LocationProgressType
 from Options import Option, OptionError
 from worlds.AutoWorld import World, WebWorld
 from .Items import KHDDDItem, item_data_table, item_table, item_name_groups, get_items_by_category, get_items_by_character_category, SPIRITLIST, get_spirit_by_id
-from .Locations import KHDDDLocation, location_data_table, location_name_groups, location_table, event_location_table, get_locations_by_region
+from .Locations import KHDDDLocation, location_data_table, location_name_groups, location_table, get_locations_by_region
 from .Options import KHDDDOptions, khddd_option_groups, fix_options, fit_stats
 from .Regions import region_data_table, create_regions
 from .Rules import set_rules
@@ -394,14 +394,6 @@ class KHDDDWorld(World):
 
     def place_predetermined_items(self) -> None:
 
-        #Place world cleared items
-        if self.options.character == 0 or self.options.character == 2:
-            for x in location_name_groups["Riku Worlds"]:
-                self.get_location(x).place_locked_item(self.create_item("Worlds Beaten [Riku]"))
-        if self.options.character == 0 or self.options.character == 1:
-            for x in location_name_groups["Sora Worlds"]:
-                self.get_location(x).place_locked_item(self.create_item("Worlds Beaten [Sora]"))
-
         #Place goal item
         if self.options.goal == 1: #Place Superboss Goal Item
             self.get_location("All Superbosses Defeated [Sora] [Riku]").place_locked_item(self.create_item("Victory"))
@@ -506,7 +498,7 @@ class KHDDDWorld(World):
         remote_locations = ["Bonus"]
 
         for location in self.multiworld.get_filled_locations(self.player):
-            if location.item.player == self.player:
+            if location.address is not None and location.item.player == self.player:
                 location_data = location_data_table[location.name]
                 item_data = item_data_table[location.item.name]
                 if location.item.name != "Victory" and item_data.category not in remote_categories:
