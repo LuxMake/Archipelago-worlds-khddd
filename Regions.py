@@ -1,8 +1,8 @@
 #Regions
 from typing import Dict, List, NamedTuple, Optional
 from BaseClasses import MultiWorld, Region, Entrance
-from .Locations import KHDDDLocation, location_data_table, KHDDDLocationData, get_locations_by_region
-from .Items import SPIRITLIST
+from .Locations import KHDDDLocation, location_data_table, event_location_table, KHDDDLocationData, get_locations_by_region
+from .Items import KHDDDItem, SPIRITLIST
 
 
 class KHDDDRegionData(NamedTuple):
@@ -134,6 +134,13 @@ def create_regions(multiworld: MultiWorld, player: int, options, khdddworld):
     #Set up the regions
     for name, data in region_data_table.items():
         multiworld.regions.append(create_region(multiworld, player, name, data, options))
+
+    characters = {0: ("Sora", "Riku"), 1: ("Sora",), 2: ("Riku",)}[int(options.character)]
+    for name, data in event_location_table.items():
+        character = "Sora" if name.endswith("[Sora]") else "Riku"
+        if character in characters:
+            multiworld.get_region(data.region, player).add_event(
+                name, f"Worlds Beaten [{character}]", location_type=KHDDDLocation, item_type=KHDDDItem)
 
     #Set up entrances
 

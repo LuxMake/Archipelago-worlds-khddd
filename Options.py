@@ -1,6 +1,10 @@
 #Blank options file; not ready for customization yet
+from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from Options import Choice, Toggle, PerGameCommonOptions, StartInventoryPool, Range, OptionGroup
+
+if TYPE_CHECKING:
+    from . import KHDDDWorld
 
 class StartingWorlds(Range):
     """
@@ -190,6 +194,8 @@ class StatBonusAmount(Range):
     """
     Determines how many points each stat increase grants.
     Only applies to Strength, Defense, and Magic increases.
+    If the increases in the pool don't fit, this is raised and there are fewer
+    increases, so each stat keeps about the same total.
     """
     display_name = "Stat Bonus Amount"
     default = 1
@@ -200,9 +206,11 @@ class StrengthInPool(Range):
     """
     Determines how many strength increases per character are in the item pool.
     Does nothing if Stats On Levels is enabled.
+    With Link Board Sanity enabled, this is at least 18 plus one per recipe in the pool
+    (72 with all 54).
     """
     display_name = "Strength in Pool"
-    default = 60
+    default = 18
     range_start = 0
     range_end = 99
 
@@ -210,9 +218,11 @@ class MagicInPool(Range):
     """
     Determines how many magic increases per character are in the item pool.
     Does nothing if Stats On Levels is enabled.
+    With Link Board Sanity enabled, this is at least 18 plus one per recipe in the pool
+    (72 with all 54).
     """
     display_name = "Magic in Pool"
-    default = 60
+    default = 18
     range_start = 0
     range_end = 99
 
@@ -220,9 +230,11 @@ class DefenseInPool(Range):
     """
     Determines how many defense increases per character are in the item pool.
     Does nothing if Stats On Levels is enabled.
+    With Link Board Sanity enabled, this is at least 18 plus one per recipe in the pool
+    (72 with all 54).
     """
     display_name = "Defense in Pool"
-    default = 60
+    default = 18
     range_start = 0
     range_end = 99
 
@@ -440,7 +452,7 @@ class KHDDDOptions(PerGameCommonOptions):
 
     start_inventory_from_pool: StartInventoryPool
 
-khddd_option_groups: list[OptionGroup] = [
+khddd_option_groups = [
     OptionGroup("Game Options", [
         Character, Goal, AVN, EmblemsRequired, EmblemsInPool, RecipeReqs, RecipesInPool,
         MinGateReq, MaxGateReq, StartingWorlds, Superbosses, LordKyroo, LinkBoardSanity,
@@ -457,3 +469,26 @@ khddd_option_groups: list[OptionGroup] = [
     ]),
     OptionGroup("Logic", [GlitchedLogic, SlideDashLogic, RikuLinksLogic]),
 ]
+
+def fix_options(world: "KHDDDWorld") -> None:
+    """Brings options that depend on other options into range."""
+    options = world.options
+    if options.link_board_sanity == LinkBoardSanity.option_enabled:
+        boards = max(options.recipes_in_pool.value, options.recipe_reqs.value)
+        for stat in (options.strength_in_pool, options.magic_in_pool, options.defense_in_pool):
+            stat.value = max(stat.value, min(stat.range_end, stat.default + boards))
+
+
+def fit_stats(options: KHDDDOptions, room: int, characters: int) -> None:
+    """Cuts the stat-ups in the pool to fit room, raising Stat Bonus Amount so each stat keeps about the points asked for."""
+    stats = (options.strength_in_pool, options.magic_in_pool, options.defense_in_pool)
+    points = [stat.value * options.stat_bonus.value for stat in stats]
+    for bonus in range(options.stat_bonus.value, options.stat_bonus.range_end + 1):
+        counts = [-(-total // bonus) for total in points]
+        if sum(counts) * characters <= room:
+            break
+    while sum(counts) and sum(counts) * characters > room:
+        counts[counts.index(max(counts))] -= 1
+    options.stat_bonus.value = bonus
+    for stat, count in zip(stats, counts):
+        stat.value = count

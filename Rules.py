@@ -336,6 +336,9 @@ def set_rules(khdddworld):
                  HasAll("Double Flight", "Air Slide") | (
                      can_infinite_jump()) | Has("Flowmotion"))
 
+        khdddworld.set_rule(khdddworld.get_location("Traverse Town Back Streets Thunder [Riku]"),
+                 has_horizontal_mobility())
+
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Fountain Plaza Blizzard Edge [Riku]"),
                  HasAny("Double Flight", "High Jump", "Flowmotion") | can_infinite_jump())
 
@@ -412,16 +415,21 @@ def set_rules(khdddworld):
         ###################################
 
         #####Moonlight Wood#####
+        def moonlight_wood() -> Rule[Any]:
+            return HasAny("High Jump", "Double Flight", "Flowmotion") \
+                | can_infinite_jump() | can_pole_jump() | can_sliding_dash() | has_rising_wing()
+
+
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Zero Graviza [Riku]"),
-                 HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump())
+                 moonlight_wood())
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Paint Gun: Green [Riku]"),
-                 HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump())
+                 moonlight_wood())
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Intrepid Fancy [Riku]"),
-                 HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump())
+                 moonlight_wood())
 
         if options.lord_kyroo:
             khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Lord Kyroo Fight [Riku]"),
-                     HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump())
+                     moonlight_wood())
 
         #####Golden Wood#####
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Golden Wood Mega-Potion [Riku]"),
@@ -563,7 +571,8 @@ def set_rules(khdddworld):
              HasAny("Pole Spin", "Flowmotion")
              & (HasAny("High Jump", "Double Flight", "Rail Slide", "Flowmotion") | can_infinite_jump()))
     khdddworld.set_rule(khdddworld.get_entrance("Symphony of Sorcery Golden Wood [Riku]"),
-             HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump())
+             HasAny("High Jump", "Double Flight", "Flowmotion") | can_infinite_jump() | can_pole_jump()
+             | can_sliding_dash())
     khdddworld.set_rule(khdddworld.get_entrance("Symphony of Sorcery Snowgleam Wood [Riku]"),
              HasAny("Flowmotion", "Rail Slide"))
 

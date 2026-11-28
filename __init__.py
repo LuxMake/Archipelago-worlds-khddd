@@ -1,12 +1,12 @@
 from typing import List, Dict, Any, ClassVar, Optional
 from ast import literal_eval
 
-from BaseClasses import Region, Entrance, Tutorial, ItemClassification
-from Options import Option
-from worlds.AutoWorld import World
+from BaseClasses import Region, Entrance, Tutorial, LocationProgressType
+from Options import Option, OptionError
+from worlds.AutoWorld import World, WebWorld
 from .Items import KHDDDItem, item_data_table, item_table, item_name_groups, get_items_by_category, get_items_by_character_category, SPIRITLIST, get_spirit_by_id
-from .Locations import KHDDDLocation, location_data_table, location_name_groups, location_table, event_location_table, get_locations_by_region
-from .Options import KHDDDOptions
+from .Locations import KHDDDLocation, location_data_table, location_name_groups, location_table, get_locations_by_region
+from .Options import KHDDDOptions, khddd_option_groups, fix_options, fit_stats
 from .Regions import region_data_table, create_regions
 from .Rules import set_rules
 from worlds.LauncherComponents import Component, components, Type, launch as launch_component, icon_paths
@@ -62,11 +62,17 @@ UT_ITEM_LAYOUTS = [
     {"name": "Items", "cols": 4, "items": ["Recusant Sigil", "Lucky Emblem", "Meow Wow Recipe", "Komory Bat Recipe"]},
 ]
 
+class KHDDDWebWorld(WebWorld):
+    """Needed For the Options Creator"""
+    game = "Kingdom Hearts Dream Drop Distance"
+    option_groups = khddd_option_groups
+
 class KHDDDWorld(World):
     """KHDDD is a cool KH game"""
     game = "Kingdom Hearts Dream Drop Distance"
     options: KHDDDOptions
     options_dataclass = KHDDDOptions
+    web = KHDDDWebWorld()
     #location_name_to_id = event_location_table
     location_name_to_id = {name: data.code for name, data in location_data_table.items()}
     item_name_to_id = item_table
@@ -133,6 +139,10 @@ class KHDDDWorld(World):
 
 
     def generate_early(self): #Need to determine recipes before regions are created
+
+        # Check options compatability & fix before doing anything
+        fix_options(self)
+
         #Start UT yamlless support
         re_gen_passthrough = getattr(self.multiworld, "re_gen_passthrough", {})
         if re_gen_passthrough and self.game in re_gen_passthrough:
@@ -193,9 +203,13 @@ class KHDDDWorld(World):
         filler_stat_names = ["Strength Increase [Sora]", "Magic Increase [Sora]", "Defense Increase [Sora]",
                              "Strength Increase [Riku]", "Magic Increase [Riku]", "Defense Increase [Riku]"]
 
-        item_pool = self.place_stat_items(item_pool, filler_stat_names)
+        characters = 2 if self.options.character == 0 else 1
+        junk_levels = 0 if self.options.stats_on_levels == 3 else (99 - self.options.level_cap) * characters
 
-        total_locations = len(self.multiworld.get_unfilled_locations(self.player))
+        def non_filler_space() -> int:
+            """Slots left for non-filler items once levels past the cap get their junk."""
+            junk = sum(item.excludable for item in item_pool)
+            return len(self.multiworld.get_unfilled_locations(self.player)) - len(item_pool) - max(0, junk_levels - junk)
 
         #Add correct flowmotion to the item pool
         if int(self.options.single_flowmotion) == 1: #Flowmotion is a single item
@@ -234,18 +248,25 @@ class KHDDDWorld(World):
 
                 item_pool += [self.create_item(name) for _ in range(0, quantity)]
 
+        emblems_required = self.convert_required_emblems()
+        if self.options.stats_on_levels < 2:
+            fit_stats(self.options, non_filler_space() - emblems_required, characters)
+        item_pool = self.place_stat_items(item_pool, filler_stat_names)
+
+        total_locations = len(self.multiworld.get_unfilled_locations(self.player))
+
+        if non_filler_space() < emblems_required:
+            raise OptionError(f"{self.player_name}: {emblems_required - non_filler_space()} more slots needed for required items. "
+                              f"Lower Lucky Emblems Required, raise Level Cap, or enable Link Board Sanity.")
+
         #Create lucky emblems
-        emblems_to_create = self.verify_emblems()
+        emblems_to_create = self.verify_emblems(non_filler_space())
         item_pool += [self.create_item("Lucky Emblem") for _ in range(0, emblems_to_create)]
 
         if self.options.drop_energy_link:
             energy_items = [name for name, data in get_items_by_category("Energy").items() for _ in range(data.qty)]
             #Levels past the cap take only filler, so energy items get only the filler slots those leave
-            probe = self.create_item(energy_items[0])
-            filler_only = sum(not location.item_rule(probe) for location in self.multiworld.get_unfilled_locations(self.player))
-            filler = sum(item.classification == ItemClassification.filler for item in item_pool)
-            room = total_locations - len(item_pool) + filler - filler_only
-            item_pool += [self.create_item(name) for name in energy_items[:max(0, room)]]
+            item_pool += [self.create_item(name) for name in energy_items[:max(0, non_filler_space())]]
 
         #Fill empty locations with filler
         while len(item_pool) < total_locations:
@@ -294,12 +315,12 @@ class KHDDDWorld(World):
         level_cap = self.options.level_cap
         level_up_locations = list(get_locations_by_region("Levels").keys())
 
-        for num in range(level_cap, 100):
+        for num in range(level_cap + 1, 100):
             level_result = f"{num:02}"
             if self.options.character < 2: #Add level cap rule to Sora levels
-                add_item_rule(self.get_location("Sora Level "+level_result), lambda item: item.classification == ItemClassification.filler)
+                self.get_location("Sora Level "+level_result).progress_type = LocationProgressType.EXCLUDED
             if self.options.character == 0 or self.options.character == 2: #Add level cap rule to Riku levels
-                add_item_rule(self.get_location("Riku Level "+level_result), lambda item: item.classification == ItemClassification.filler)
+                self.get_location("Riku Level "+level_result).progress_type = LocationProgressType.EXCLUDED
 
 
         if self.options.stats_on_levels < 2: #Add stat requirements from options to item pool without necessarily assigning to levels
@@ -321,12 +342,12 @@ class KHDDDWorld(World):
 
             if self.options.stats_on_levels == 1:
                 # Create item rules for level locations to prevent progression
-                for num in range(2, level_cap-1):
+                for num in range(2, level_cap + 1):
                     level_result = f"{num:02}"
                     if self.options.character < 2:
-                        add_item_rule(self.get_location("Sora Level " + level_result), lambda item: not item.classification == ItemClassification.progression)
+                        add_item_rule(self.get_location("Sora Level " + level_result), lambda item: not item.advancement)
                     if self.options.character == 0 or self.options.character == 2:  # Add level cap rule to Riku levels
-                        add_item_rule(self.get_location("Riku Level " + level_result), lambda item: not item.classification == ItemClassification.progression)
+                        add_item_rule(self.get_location("Riku Level " + level_result), lambda item: not item.advancement)
 
         # Place Stats on levels
         if self.options.stats_on_levels == 2:
@@ -372,14 +393,6 @@ class KHDDDWorld(World):
         return item_pool
 
     def place_predetermined_items(self) -> None:
-
-        #Place world cleared items
-        if self.options.character == 0 or self.options.character == 2:
-            for x in location_name_groups["Riku Worlds"]:
-                self.get_location(x).place_locked_item(self.create_item("Worlds Beaten [Riku]"))
-        if self.options.character == 0 or self.options.character == 1:
-            for x in location_name_groups["Sora Worlds"]:
-                self.get_location(x).place_locked_item(self.create_item("Worlds Beaten [Sora]"))
 
         #Place goal item
         if self.options.goal == 1: #Place Superboss Goal Item
@@ -485,7 +498,7 @@ class KHDDDWorld(World):
         remote_locations = ["Bonus"]
 
         for location in self.multiworld.get_filled_locations(self.player):
-            if location.item.player == self.player:
+            if location.address is not None and location.item.player == self.player:
                 location_data = location_data_table[location.name]
                 item_data = item_data_table[location.item.name]
                 if location.item.name != "Victory" and item_data.category not in remote_categories:
@@ -530,9 +543,9 @@ class KHDDDWorld(World):
             is_vanilla = 1
         return is_vanilla
 
-    def verify_emblems(self):
+    def verify_emblems(self, room):
         emb_req = self.convert_required_emblems()
-        return max(emb_req, int(self.options.emblems_in_pool.value))
+        return max(emb_req, min(int(self.options.emblems_in_pool.value), room))
 
     def convert_required_emblems(self):
         emb_req = int(self.options.emblem_reqs.value)
