@@ -461,11 +461,6 @@ class KHDDDOptions(PerGameCommonOptions):
     start_inventory_from_pool: StartInventoryPool
 
 khddd_option_groups = [
-    OptionGroup("Game Options", [
-        Character, Goal, AVN, EmblemHunt, EmblemsRequired, EmblemsInPool, RecipeReqs, RecipesInPool,
-        MinGateReq, MaxGateReq, StartingWorlds, Superbosses, LordKyroo, LinkBoardSanity,
-        PlayDestinyIslands, SkipLightCycle, EnableDropGauge, EnergyLink, FastGoMode,
-    ]),
     OptionGroup("Quality of Life", [
         ExpMultiplier, StartWithSuperJump, LevelCap, StatsOnLevels, StatBonusAmount,
         StrengthInPool, MagicInPool, DefenseInPool,
