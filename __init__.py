@@ -116,7 +116,12 @@ class KHDDDWorld(World):
 
     @staticmethod
     def interpret_slot_data(slot_data: dict[str, Any]) -> dict[str, Any]:
-        #Trigger a re-gen in UT
+        # overriding for a valid seed with emblem_reqs at 0 prior to this patch
+        # can remove this when we think everyone's done with older seeds
+        options = slot_data.get("options", {})
+        if "emblem_hunt" not in options: 
+            required = slot_data.get("emblem_reqs", 0)
+            options.update(emblem_hunt=required > 0, emblem_reqs=max(1, required))
         return slot_data
 
     #Containers needed for gen
@@ -125,6 +130,10 @@ class KHDDDWorld(World):
     recipes_in_pool = []
     re_gen_gate_reqs = []
     starting_worlds: Optional[List[str]] = None #None until rolled; a UT re-gen takes them from slot data
+
+    @property
+    def emblems_required(self) -> int:
+        return self.options.emblem_reqs.value if self.options.emblem_hunt or self.options.goal == 2 else 0
 
     def create_item(self, name: str) -> KHDDDItem:
         return KHDDDItem(name, item_data_table[name].type, item_data_table[name].code, self.player)
@@ -248,20 +257,20 @@ class KHDDDWorld(World):
 
                 item_pool += [self.create_item(name) for _ in range(0, quantity)]
 
-        emblems_required = self.convert_required_emblems()
         if self.options.stats_on_levels < 2:
-            fit_stats(self.options, non_filler_space() - emblems_required, characters)
+            fit_stats(self.options, non_filler_space() - self.emblems_required, characters)
         item_pool = self.place_stat_items(item_pool, filler_stat_names)
 
         total_locations = len(self.multiworld.get_unfilled_locations(self.player))
 
-        if non_filler_space() < emblems_required:
-            raise OptionError(f"{self.player_name}: {emblems_required - non_filler_space()} more slots needed for required items. "
-                              f"Lower Lucky Emblems Required, raise Level Cap, or enable Link Board Sanity.")
+        if self.emblems_required:
+            if non_filler_space() < self.emblems_required:
+                raise OptionError(f"{self.player_name}: {self.emblems_required - non_filler_space()} more slots needed for required items. "
+                                f"Lower Lucky Emblems Required, raise Level Cap, or enable Link Board Sanity.")
 
-        #Create lucky emblems
-        emblems_to_create = self.verify_emblems(non_filler_space())
-        item_pool += [self.create_item("Lucky Emblem") for _ in range(0, emblems_to_create)]
+            #Create lucky emblems
+            emblems_to_create = self.verify_emblems(non_filler_space())
+            item_pool += [self.create_item("Lucky Emblem") for _ in range(0, emblems_to_create)]
 
         if self.options.drop_energy_link:
             energy_items = [name for name, data in get_items_by_category("Energy").items() for _ in range(data.qty)]
@@ -397,7 +406,9 @@ class KHDDDWorld(World):
         #Place goal item
         if self.options.goal == 1: #Place Superboss Goal Item
             self.get_location("All Superbosses Defeated [Sora] [Riku]").place_locked_item(self.create_item("Victory"))
-        elif self.options.goal == 0:
+        elif self.options.goal == 2: #Lucky emblem hunt
+            self.get_location("All Lucky Emblems Found [Sora] [Riku]").place_locked_item(self.create_item("Victory"))
+        else: # self.options.goal == 0  Rearranging this so that 'defeat boss' is the default, in case someone decides to put a 5 in the yaml for no good reason
             #Place Goal item based on who the final boss actually is
             if self.options.character == 0 or self.options.character == 2: #Either both characters or riku
                 if self.options.armored_ventus_nightmare: #Are we fighting avn?
@@ -406,8 +417,6 @@ class KHDDDWorld(World):
                     self.get_location("The World That Never Was Young Xehanort Defeated [Riku]").place_locked_item(self.create_item("Victory"))
             else: #We are fighting Xemnas
                 self.get_location("The World That Never Was Xemnas Bonus Slot 1 [Sora]").place_locked_item(self.create_item("Victory"))
-        else: #Lucky emblem hunt
-            self.get_location("All Lucky Emblems Found [Sora] [Riku]").place_locked_item(self.create_item("Victory"))
 
     def place_board_filler(self) -> None:
         if self.options.link_board_sanity > 0:
@@ -476,7 +485,7 @@ class KHDDDWorld(World):
 
         slot_data["use_vanilla_levels"] = int(self.using_vanilla_stats())
 
-        slot_data["emblem_reqs"] = self.convert_required_emblems()
+        slot_data["emblem_reqs"] = self.emblems_required
 
         slot_data["gate_reqs"] = str(self.gate_requirements) #Structured as so: [[spiritid, characterid, worldCount1, worldCount2]
 
@@ -484,10 +493,10 @@ class KHDDDWorld(World):
 
         slot_data["drop_energy_link"] = int(self.options.drop_energy_link.value)
         #For UT re-gen; the rolled recipe pool and gates come from gate_reqs instead
-        slot_data["options"] = self.options.as_dict("character", "goal", "armored_ventus_nightmare", "emblem_reqs", "recipe_reqs",
-                                                    "superbosses", "lord_kyroo", "play_destiny_islands", "stats_on_levels",
-                                                    "single_flowmotion", "super_jump_start", "glitched", "slidedash",
-                                                    "riku_links")
+        slot_data["options"] = self.options.as_dict("character", "goal", "armored_ventus_nightmare", "emblem_hunt",
+                                                    "emblem_reqs", "recipe_reqs", "superbosses", "lord_kyroo",
+                                                    "play_destiny_islands", "stats_on_levels", "single_flowmotion",
+                                                    "super_jump_start", "glitched", "slidedash", "riku_links")
         slot_data["starting_worlds"] = self.starting_worlds
 
         return slot_data
@@ -543,12 +552,5 @@ class KHDDDWorld(World):
             is_vanilla = 1
         return is_vanilla
 
-    def verify_emblems(self, room):
-        emb_req = self.convert_required_emblems()
-        return max(emb_req, min(int(self.options.emblems_in_pool.value), room))
-
-    def convert_required_emblems(self):
-        emb_req = int(self.options.emblem_reqs.value)
-        if self.options.goal == 2 and emb_req == 0:
-            emb_req = 1
-        return emb_req
+    def verify_emblems(self, non_filler_space):
+        return max(self.emblems_required, min(int(self.options.emblems_in_pool.value), non_filler_space))

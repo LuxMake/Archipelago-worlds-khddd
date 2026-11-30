@@ -70,8 +70,11 @@ def can_access_riku_portals() -> Rule[Any]:
 def has_required_recipes(num_of_recipes: int) -> Rule[Any]:
     return HasGroupUnique("Recipes", num_of_recipes)
 
-def has_macguffins(num_of_recipes) -> Rule[Any]:
-    return HasAll("Meow Wow Recipe", "Komory Bat Recipe", "Recusant Sigil") & has_required_recipes(num_of_recipes)
+def has_lucky_emblems(emblem_reqs) -> Rule[Any]:
+    return HasAllCounts({"Lucky Emblem": emblem_reqs})
+
+def has_macguffins(num_of_recipes, emblem_reqs) -> Rule[Any]:
+    return HasAll("Meow Wow Recipe", "Komory Bat Recipe", "Recusant Sigil") & has_required_recipes(num_of_recipes) & has_lucky_emblems(emblem_reqs)
 
 def has_rising_wing() -> Rule[Any]: # I know this is only *mostly* right, but it's a start.
     aqua = get_recipes_by_style("Aqua").keys()
@@ -107,6 +110,7 @@ def set_rules(khdddworld):
     multiworld = khdddworld.multiworld
     player = khdddworld.player
     options = khdddworld.options
+    emblem_reqs = khdddworld.emblems_required 
 
     #Make all Link Board nodes require base recipe
     if options.link_board_sanity < 2:
@@ -277,23 +281,23 @@ def set_rules(khdddworld):
         #####The World That Never Was######
         ###################################
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Xemnas Bonus Slot 1 [Sora]"),
-                 (can_infinite_jump() | (Has("High Jump")
-                        & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
-                 & has_macguffins(options.recipe_reqs.value) & (HasAllCounts({"Lucky Emblem": options.emblem_reqs.value})))
+                            (can_infinite_jump() | (Has("High Jump")
+                            & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
+                            & has_macguffins(options.recipe_reqs.value, emblem_reqs))
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Glossary: Recusant's Sigil Reward [Sora]"),
-                 (can_infinite_jump() | (Has("High Jump")
-                        & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
-                 & has_macguffins(options.recipe_reqs.value) & (HasAllCounts({"Lucky Emblem": options.emblem_reqs.value})))
+                            (can_infinite_jump() | (Has("High Jump")
+                            & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
+                            & has_macguffins(options.recipe_reqs.value, emblem_reqs))
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Glossary: Hearts Tied to Sora Reward [Sora]"),
-                 (can_infinite_jump() | (Has("High Jump")
-                        & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
-                 & has_macguffins(options.recipe_reqs.value) & (HasAllCounts({"Lucky Emblem": options.emblem_reqs.value})))
+                            (can_infinite_jump() | (Has("High Jump")
+                            & ((Has("Air Slide") | can_glide()))) | (Has("Flowmotion")))
+                            & has_macguffins(options.recipe_reqs.value, emblem_reqs))
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Contorted City Ice Dream Cone 3 [Sora]"),
-                 (can_infinite_jump() | (Has("Flowmotion"))
-                        | (Has("High Jump") & ((Has("Air Slide") | can_glide())))))
+                            (can_infinite_jump() | (Has("Flowmotion"))
+                            | (Has("High Jump") & ((Has("Air Slide") | can_glide())))))
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Cleared [Sora]"),
                             CanReachLocation("The World That Never Was Xemnas Bonus Slot 1 [Sora]"))
@@ -421,15 +425,15 @@ def set_rules(khdddworld):
 
 
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Zero Graviza [Riku]"),
-                 moonlight_wood())
+                moonlight_wood())
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Paint Gun: Green [Riku]"),
-                 moonlight_wood())
+                moonlight_wood())
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Intrepid Fancy [Riku]"),
-                 moonlight_wood())
+                moonlight_wood())
 
         if options.lord_kyroo:
             khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Moonlight Wood Lord Kyroo Fight [Riku]"),
-                     moonlight_wood())
+                moonlight_wood())
 
         #####Golden Wood#####
         khdddworld.set_rule(khdddworld.get_location("Symphony of Sorcery Golden Wood Mega-Potion [Riku]"),
@@ -472,37 +476,40 @@ def set_rules(khdddworld):
                  HasAny("Flowmotion", "Rail Slide") | can_infinite_jump())
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Ansem II Defeated [Riku]"),
-                 HasAny("Flowmotion", "Rail Slide") & Has("Air Slide"))
+                 HasAny("Flowmotion", "Rail Slide"))
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Ansem I Defeated [Riku]"),
-                 HasAny("Flowmotion", "Rail Slide") & Has("Air Slide"))
+                 HasAny("Flowmotion", "Rail Slide"))
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Anti Black Coat Nightmare Defeated [Riku]"),
-                 HasAny("Flowmotion", "Rail Slide") & Has("Air Slide"))
+                 HasAny("Flowmotion", "Rail Slide"))
 
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Cleared [Riku]"), #Triggers after defeating Ansem II instead of YX
-                        HasAny("Flowmotion", "Rail Slide") & Has("Air Slide"))
+                        HasAny("Flowmotion", "Rail Slide"))
 
         if options.goal == 0: #YX/AVN can only be played with Final Boss goal
             #Require Rail Slide to reach the end since it is needed to start ABC
             if options.character == 0:
                 khdddworld.set_rule(khdddworld.get_location("The World That Never Was Young Xehanort Defeated [Riku]"),
-                    CanReachLocation("The World That Never Was Xemnas Bonus Slot 1 [Sora]") & HasAny("Rail Slide", "Flowmotion"))
+                                    CanReachLocation("The World That Never Was Xemnas Bonus Slot 1 [Sora]") & HasAny("Rail Slide", "Flowmotion"))
             elif options.character == 2:
-                 khdddworld.set_rule(khdddworld.get_location("The World That Never Was Young Xehanort Defeated [Riku]"),
-             (HasAll("Meow Wow Recipe", "Komory Bat Recipe", "Recusant Sigil") & (HasAllCounts({"Lucky Emblem":options.emblem_reqs.value})) & (has_required_recipes(options.recipe_reqs.value)))
-             & HasAny("Rail Slide", "Flowmotion"))
+                khdddworld.set_rule(khdddworld.get_location("The World That Never Was Young Xehanort Defeated [Riku]"),
+                                    has_macguffins(options.recipe_reqs.value, emblem_reqs) & HasAny("Rail Slide", "Flowmotion"))
 
             if options.armored_ventus_nightmare:
                 khdddworld.set_rule(khdddworld.get_location("Armored Ventus Nightmare Defeated [Riku]"),
-                    CanReachLocation("The World That Never Was Young Xehanort Defeated [Riku]") & HasAny("Rail Slide", "Flowmotion"))
+                                    CanReachLocation("The World That Never Was Young Xehanort Defeated [Riku]") & HasAny("Rail Slide", "Flowmotion"))
 
-    if options.goal == 1: #All Superbosses defeated needs a rule here too
-        superbosses_rule = has_required_recipes(options.recipe_reqs.value) & HasAllCounts({"Lucky Emblem": options.emblem_reqs.value})
+
+    if emblem_reqs:
+        khdddworld.set_rule(khdddworld.get_location("All Lucky Emblems Found [Sora] [Riku]"), has_lucky_emblems(emblem_reqs))
+
+    if options.goal == 1:
+        superbosses_rule = has_required_recipes(options.recipe_reqs.value) & HasAllCounts({"Lucky Emblem": emblem_reqs})
         if options.character == 0 or options.character == 1:
             superbosses_rule &= can_access_sora_portals() & tt2_access_sora()
         if options.character == 0 or options.character == 2:
             superbosses_rule &= can_access_riku_portals() & tt2_access_riku()
         khdddworld.set_rule(khdddworld.get_location("All Superbosses Defeated [Sora] [Riku]"), superbosses_rule)
-
+        
     #Lord Kyroo Completion Access
     if options.lord_kyroo:
         if options.character == 0:
@@ -575,11 +582,6 @@ def set_rules(khdddworld):
              | can_sliding_dash())
     khdddworld.set_rule(khdddworld.get_entrance("Symphony of Sorcery Snowgleam Wood [Riku]"),
              HasAny("Flowmotion", "Rail Slide"))
-
-    if options.emblem_reqs.value > 0:
-        khdddworld.set_rule(khdddworld.get_location("All Lucky Emblems Found [Sora] [Riku]"),
-             HasAllCounts({"Lucky Emblem":options.emblem_reqs.value}))
-
 
 
     multiworld.completion_condition[player] = lambda state: state.has("Victory", player)

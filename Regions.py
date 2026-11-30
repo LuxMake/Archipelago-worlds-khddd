@@ -112,8 +112,8 @@ def create_regions(multiworld: MultiWorld, player: int, options, khdddworld):
             if name.find("All Superbosses Defeated") > -1:
                 continue
 
-        # Skip all emblems found location if no emblems are in the pool
-        if name.find("Lucky Emblems") > -1 and options.emblem_reqs == 0 and options.goal != 2:
+        # Skip all emblems found location if no emblems are required
+        if name.find("Lucky Emblems") > -1 and not khdddworld.emblems_required:
             continue
 
         # Skip YX if goal is not final boss
