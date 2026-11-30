@@ -46,23 +46,30 @@ class AVN(Toggle):
     """
     display_name = "Armored Ventus Nightmare"
 
+class EmblemHunt(Toggle):
+    """
+    If enabled, you will be required to collect emblems for any goal.
+    """
+    display_name = "Lucky Emblem Hunt"
+    default = 0
+
 class EmblemsRequired(Range):
     """
     How many Lucky Emblems are needed to beat the seed.
-    This setting applies to all goals.
     """
     display_name = "Lucky Emblems Required"
-    default = 0
-    range_start = 0
+    default = 20
+    range_start = 1
     range_end = 99
+
 
 class EmblemsInPool(Range):
     """
     Number of Lucky Emblems in the Item Pool
     """
     display_name = "Lucky Emblems in Pool"
-    default = 0
-    range_start = 0
+    default = 25
+    range_start = 1
     range_end = 99
 
 class RecipeReqs(Range):
@@ -414,6 +421,7 @@ class KHDDDOptions(PerGameCommonOptions):
     character: Character
     goal: Goal
     armored_ventus_nightmare: AVN
+    emblem_hunt: EmblemHunt
     emblem_reqs: EmblemsRequired
     emblems_in_pool: EmblemsInPool
     recipe_reqs: RecipeReqs
@@ -454,7 +462,7 @@ class KHDDDOptions(PerGameCommonOptions):
 
 khddd_option_groups = [
     OptionGroup("Game Options", [
-        Character, Goal, AVN, EmblemsRequired, EmblemsInPool, RecipeReqs, RecipesInPool,
+        Character, Goal, AVN, EmblemHunt, EmblemsRequired, EmblemsInPool, RecipeReqs, RecipesInPool,
         MinGateReq, MaxGateReq, StartingWorlds, Superbosses, LordKyroo, LinkBoardSanity,
         PlayDestinyIslands, SkipLightCycle, EnableDropGauge, EnergyLink, FastGoMode,
     ]),
@@ -479,15 +487,15 @@ def fix_options(world: "KHDDDWorld") -> None:
             stat.value = max(stat.value, min(stat.range_end, stat.default + boards))
 
 
-def fit_stats(options: KHDDDOptions, room: int, characters: int) -> None:
-    """Cuts the stat-ups in the pool to fit room, raising Stat Bonus Amount so each stat keeps about the points asked for."""
+def fit_stats(options: KHDDDOptions, non_filler_space: int, characters: int) -> None:
+    """Cuts the stat-ups in the pool to fit in the non filler/not excluded item pool, raising Stat Bonus Amount so each stat keeps about the points asked for."""
     stats = (options.strength_in_pool, options.magic_in_pool, options.defense_in_pool)
     points = [stat.value * options.stat_bonus.value for stat in stats]
     for bonus in range(options.stat_bonus.value, options.stat_bonus.range_end + 1):
         counts = [-(-total // bonus) for total in points]
-        if sum(counts) * characters <= room:
+        if sum(counts) * characters <= non_filler_space:
             break
-    while sum(counts) and sum(counts) * characters > room:
+    while sum(counts) and sum(counts) * characters > non_filler_space:
         counts[counts.index(max(counts))] -= 1
     options.stat_bonus.value = bonus
     for stat, count in zip(stats, counts):
