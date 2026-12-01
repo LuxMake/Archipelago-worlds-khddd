@@ -350,12 +350,8 @@ class KHDDDContext(SuperContext):
             return
         self.requested_boards.add(spiritID)
 
-        #Get table of ids to pass into scout
-        idTbl = []
-        for name in location_name_groups[spiritName+" Ability Link"]:
-            idTbl.append(get_location_id(name))
-
-        if spiritName != "":
+        idTbl = self.board_location_ids([spiritName])
+        if idTbl:
             asyncio.create_task(self.send_msgs([{
                 "cmd": "LocationScouts",
                 "locations": idTbl,
@@ -370,11 +366,19 @@ class KHDDDContext(SuperContext):
         if not new_boards:
             return
         self.scouted_boards |= new_boards
+        locations = self.board_location_ids(new_boards)
+        if not locations:
+            return
         asyncio.create_task(self.send_msgs([{
             "cmd": "LocationScouts",
-            "locations": [get_location_id(name) for spirit in new_boards for name in location_name_groups[spirit+" Ability Link"]],
+            "locations": locations,
             "create_as_hint": 0
         }]), name="KHDDDScoutObtainedBoards")
+
+    def board_location_ids(self, spirits) -> list[int]:
+        # The server drops the connection on a scout for a location the seed doesn't have
+        return [location for spirit in spirits for name in location_name_groups[spirit+" Ability Link"]
+                if (location := get_location_id(name)) in self.server_locations]
 
     # Energy Link
 
