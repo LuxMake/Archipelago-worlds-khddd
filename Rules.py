@@ -195,11 +195,11 @@ def set_rules(khdddworld):
 
         #####Second District Rooftops#####
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Second District Confetti Candy [Sora]"),
-                 Has("High Jump") | can_infinite_jump())
+                 HasAny("High Jump", "Superglide") | can_infinite_jump())
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Second District Balloon [Sora]"),
-                 Has("High Jump") | can_infinite_jump())
+                 HasAny("High Jump", "Superglide") | can_infinite_jump())
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Second District Hi-Potion [Sora]"),
-                 Has("High Jump") | can_infinite_jump())
+                 HasAny("High Jump", "Superglide") | can_infinite_jump())
 
         #####Post Office#####
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Post Office Vibrant Fantasy [Sora]"),
@@ -207,7 +207,7 @@ def set_rules(khdddworld):
 
         #####Fountain Plaza#####
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Fountain Plaza Rampant Fantasy [Sora]"),
-                 Has("Superglide") | has_vertical_mobility())
+                 has_vertical_mobility())
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Fountain Plaza Strike Raid [Sora]"),
                  can_glide() | has_vertical_mobility())
 
@@ -225,7 +225,7 @@ def set_rules(khdddworld):
         khdddworld.set_rule(khdddworld.get_location("La Cite des Cloches Catacombs Water Barrel [Sora]"),
                             has_vertical_mobility() | has_horizontal_mobility() | can_glide())
         khdddworld.set_rule(khdddworld.get_location("La Cite des Cloches Catacombs Royal Cake [Sora]"),
-                            has_horizontal_mobility() | can_glide())
+                            has_vertical_mobility() | has_horizontal_mobility() | can_glide())
         khdddworld.set_rule(khdddworld.get_location("La Cite des Cloches Catacombs Drop-Me-Not [Sora]"),
                             has_vertical_mobility() | has_horizontal_mobility() | can_glide())
 
@@ -236,6 +236,9 @@ def set_rules(khdddworld):
                 HasAny("High Jump", "Rail Slide", "Flowmotion") | can_infinite_jump() | can_pole_jump())
         khdddworld.set_rule(khdddworld.get_location("The Grid City Troubling Fancy [Sora]"),
                 can_glide() | can_infinite_jump())
+        for name in ("The Grid Docks Eaglider Recipe [Sora]", "The Grid Docks Candy Goggles [Sora]",
+                     "The Grid Docks Paint Gun: Black [Sora]", "The Grid City Drop-Me-Not [Sora]"):
+            khdddworld.set_rule(khdddworld.get_location(name), CanReachLocation("The Grid Cleared [Sora]"))
 
         ###################################
         ########Prankster's Paradise#######
@@ -245,7 +248,7 @@ def set_rules(khdddworld):
         khdddworld.set_rule(khdddworld.get_location("Prankster's Paradise Windup Way Royal Cake [Sora]"),
                  can_infinite_jump() | (Has("High Jump") & can_pole_jump()))
         khdddworld.set_rule(khdddworld.get_location("Prankster's Paradise Circus Rampant Fancy [Sora]"),
-                 can_infinite_jump() | (Has("High Jump") & can_pole_jump()))
+                 can_infinite_jump() | (Has("High Jump") & can_pole_jump()) | Has("Superglide"))
         khdddworld.set_rule(khdddworld.get_location("Prankster's Paradise Amusement Park Blizzara [Sora]"),
                             can_infinite_jump() | HasAll("Super Jump", "Rail Slide") | can_glide())
         khdddworld.set_rule(khdddworld.get_location("Prankster's Paradise Promontory Water Barrel [Sora]"),
@@ -447,12 +450,14 @@ def set_rules(khdddworld):
 
         #On ledge behind pole
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Delusive Beginning Third Elixir [Riku]"),
-                 HasAny("Flowmotion", "Rail Slide", "High Jump") | can_infinite_jump() | can_pole_jump())
+                 HasAny("Flowmotion", "Double Flight", "High Jump") | can_infinite_jump())
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Delusive Beginning Keeba Tiger Recipe [Riku]"),
-                 HasAny("Flowmotion", "Rail Slide", "High Jump") | can_infinite_jump() | can_pole_jump())
+                 HasAny("Flowmotion", "High Jump") | HasAll("Rail Slide", "Super Jump") | can_infinite_jump()
+                 | can_pole_jump() | has_rising_wing())
         #Parkour chests
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Delusive Beginning Second Elixir [Riku]"),
-                            HasAny("Flowmotion", "High Jump", "Double Flight") | can_infinite_jump())
+                            HasAny("Flowmotion", "High Jump", "Double Flight") | HasAll("Rail Slide", "Super Jump")
+                            | can_infinite_jump() | can_pole_jump() | has_rising_wing())
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Delusive Beginning Dulcet Fantasy [Riku]"),
                             HasAny("Flowmotion", "High Jump", "Double Flight") | can_infinite_jump())
         khdddworld.set_rule(khdddworld.get_location("The World That Never Was Delusive Beginning Dark Splicer [Riku]"),
