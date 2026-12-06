@@ -205,7 +205,7 @@ def set_rules(khdddworld):
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Post Office Vibrant Fantasy [Sora]"),
                  Has("Rail Slide") | has_horizontal_mobility() | can_glide())
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Post Office Spark [Sora]"),
-                 HasAll("Rail Slide", "Super Jump") | can_glide() | can_infinite_hump())
+                 HasAll("Rail Slide", "Super Jump") | can_glide() | can_infinite_jump())
 
         #####Fountain Plaza#####
         khdddworld.set_rule(khdddworld.get_location("Traverse Town Fountain Plaza Rampant Fantasy [Sora]"),
