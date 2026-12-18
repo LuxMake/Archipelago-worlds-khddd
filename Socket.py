@@ -68,6 +68,7 @@ class SlotDataType(IntEnum):
     gate_reqs = 15
     drop_gauge = 16
     drop_energy_link = 17
+    link_board_sanity = 18
 
 class KHDDDSocket():
     @property
